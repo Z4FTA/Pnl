@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Mijn PNL-kalender</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PNL">
+<meta name="theme-color" content="#00463c">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#00463c;--cell:#0b5548;--line:#3b7a6e;--ink:#fff;--soft:#c3dcd5;--up:#e6f5c8;--down:#ff6f59;--dark:#00251f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:920px;margin:auto;padding:20px 16px 48px}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:20px}h2{font-size:22px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--cell);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.main{background:var(--up);border-color:var(--up);color:var(--dark);font-weight:600}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.soft{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{justify-content:space-between}
+.big{font-size:clamp(44px,13vw,84px);margin:18px 0 4px;font-variant-numeric:tabular-nums}
+.nav{justify-content:space-between;margin:20px 0 10px}
+.nav button{width:44px;padding:0;font-size:22px}
+</style>
+<header class="row"><h1>Mijn PNL-kalender</h1>
+<select id="cur" aria-label="Valuta"><option>€</option><option>$</option><option>£</option></select></header>
+<p class="big" id="total">–</p>
+<p class="soft" id="sub">Laden…</p>
+<div class="row nav"><button id="prev" aria-label="Vorige maand">‹</button><h2 id="month"></h2><button id="next" aria-label="Volgende maand">›</button></div>
+<style>
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{text-align:center;font-size:13px;color:var(--soft)}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:62px;padding:5px 1px 9px;border:0;border-radius:6px;font-size:13px;line-height:1.2}
+.day b{font-size:13px;letter-spacing:-.03em;font-weight:600;white-space:nowrap}
+.day.today{box-shadow:inset 0 0 0 1px var(--soft)}.day.sel{box-shadow:inset 0 0 0 3px #fff}
+.day.u1{background:#33725f}.day.u2{background:#9bbf9c;color:var(--dark)}.day.u3{background:var(--up);color:var(--dark)}
+.day.d1{background:#6b4a43}.day.d2{background:#d8705d;color:var(--dark)}.day.d3{background:var(--down);color:var(--dark)}
+@media(min-width:640px){.grid{gap:6px}.day{min-height:88px;padding:8px 4px 20px}.day b{font-size:18px}}
+</style>
+<div class="grid" id="grid"></div>
+<div class="row" id="demo" style="margin-top:12px"><button id="demoBtn">Bekijk een voorbeeld</button><span class="soft" id="demoTxt">Tik op een dag om je eerste resultaat in te vullen.</span></div>
+<style>
+form{margin-top:20px;padding-top:18px;border-top:2px solid var(--line);display:grid;gap:12px}
+form label{display:grid;gap:4px;font-size:14px}
+form .two{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:end}
+#sign{width:112px}
+</style>
+<form id="form" hidden>
+<h2 id="dayName"></h2>
+<div class="two"><label>Resultaat<select id="sign"><option value="1">Winst</option><option value="-1">Verlies</option></select></label>
+<label>Bedrag<input id="amt" inputmode="decimal" autocomplete="off" placeholder="125,50"></label></div>
+<label>Notitie<input id="note" maxlength="200" autocomplete="off" placeholder="Wat ging goed of fout?"></label>
+<div class="row"><button class="main" id="save">Opslaan</button><button type="button" id="del">Wissen</button></div>
+</form>
+<div class="row" style="margin-top:12px"><span id="msg" role="status" class="soft"></span><button id="undo" hidden>Ongedaan maken</button></div>
+<style>
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:24px 0}
+dl div{border-top:1px solid var(--line);padding:12px 0}
+dt{font-size:14px;color:var(--soft)}dd{margin:0;font:700 24px/1.2 "Inter Tight",Inter,sans-serif}
+@media(min-width:640px){dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+textarea{width:100%;min-height:130px;margin:8px 0}
+</style>
+<dl id="stats"></dl>
+<details><summary>Meerdere dagen tegelijk plakken</summary>
+<label for="paste" class="soft">Eén dag per regel: datum en daarna het bedrag, bijvoorbeeld 3-12-2026 440,20 of 2026-12-01 -6,73. Een bestaande dag wordt overschreven.</label>
+<textarea id="paste"></textarea><button class="main" id="imp">Toevoegen</button></details>
+<div class="row" style="margin-top:12px"><button id="exp">Back-up downloaden</button><button id="resBtn">Back-up terugzetten</button><input type="file" id="res" accept=".json,application/json" hidden></div>
+<p class="soft" style="margin-top:20px">Zelf ingevoerde resultaten. <span id="where"></span></p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const now=()=>{const t=new Date();return key(t.getFullYear(),t.getMonth(),t.getDate())};
+const LS='pnl-dagen';
+let days={},y=new Date().getFullYear(),m=new Date().getMonth(),sel=null,ready=false,demo=null,col=null,last=null,busy=false;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+const nf=(n,d)=>n.toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=v=>v>0?'+':v<0?'−':'';
+const money=v=>{const a=Math.abs(v);return sg(v)+$('cur').value+nf(a,a>=10000||Number.isInteger(a)?0:2)};
+const short=v=>{const a=Math.abs(v);return sg(v)+(a>=999500?nf(a/1e6,1)+'M':a>=9950?nf(a/1e3,0)+'K':a>=999.5?nf(a/1e3,1)+'K':nf(a,a<10&&!Number.isInteger(a)?1:0))};
+function parse(s){
+  s=s.replace(/[\s€$£]/g,'').replace(/−/g,'-');
+  if(!/^[+-]?\d[\d.,]*$/.test(s))return NaN;
+  const c=s.lastIndexOf(','),p=s.lastIndexOf('.'),i=Math.max(c,p);
+  if(i<0)return +s;
+  const ch=s[i],many=s.split(ch).length>2,both=c>=0&&p>=0;
+  const thousands=many||(!both&&s.length-i-1===3&&!/^[+-]?0/.test(s));
+  if(thousands)return +s.replace(/[.,]/g,'');
+  return +(s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1));
+}
+function realDate(a,b,c){const t=new Date(a,b-1,c);return t.getFullYear()===a&&t.getMonth()===b-1&&t.getDate()===c?key(a,b-1,c):null}
+function makeDemo(){const v=[85,-40,120,0,210,-95,60,340,-150,75,180,-30,95,260,-210,140,55,-70,310,45],o={};v.forEach((n,i)=>{if(n)o[key(y,m,i+1)]={v:n}});return o}
+function render(){
+  const D=demo||days,pre=y+'-'+pad(m+1)+'-';
+  $('month').textContent=new Date(y,m,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
+  const ks=Object.keys(D).filter(k=>k.startsWith(pre)).sort(),vs=ks.map(k=>D[k].v);
+  const sum=Math.round(vs.reduce((a,b)=>a+b,0)*100)/100,up=vs.filter(v=>v>0),dn=vs.filter(v=>v<0);
+  $('total').textContent=ready||demo?money(sum):'–';
+  $('total').style.color=sum<0?'var(--down)':'var(--up)';
+  if(ready||demo)$('sub').textContent=demo?'Voorbeeld met verzonnen cijfers':up.length+' groene en '+dn.length+' rode dagen deze maand';
+  const max=Math.max(1,...vs.map(Math.abs)),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),g=$('grid');
+  g.replaceChildren();
+  for(const w of ['ma','di','wo','do','vr','za','zo']){const e=document.createElement('div');e.className='wd';e.textContent=w;g.append(e)}
+  for(let i=0;i<off;i++)g.append(document.createElement('span'));
+  for(let d=1;d<=n;d++){
+    const k=key(y,m,d),r=D[k],b=document.createElement('button');b.type='button';b.id='d'+k;b.className='day';
+    if(r&&r.v){const f=Math.abs(r.v)/max;b.className+=' '+(r.v>0?'u':'d')+(f>.66?3:f>.25?2:1)}
+    if(k===now())b.className+=' today';if(k===sel)b.className+=' sel';
+    const s=document.createElement('span'),t=document.createElement('b');s.textContent=d;t.textContent=r?short(r.v):'';b.append(s,t);
+    b.setAttribute('aria-label',d+' '+$('month').textContent+(r?', '+money(r.v):', leeg'));
+    b.onclick=()=>pick(k);g.append(b);
+  }
+  const all=Object.keys(D).sort().map(k=>D[k].v).filter(Boolean);let run=0,best=0;
+  for(const v of all){run=v>0?run+1:0;best=Math.max(best,run)}
+  const avg=a=>a.length?money(Math.round(a.reduce((x,z)=>x+z,0)/a.length*100)/100):'–',tot=up.length+dn.length;
+  const st=[['Winstdagen',tot?Math.round(up.length/tot*100)+'%':'–'],['Gemiddelde winstdag',avg(up)],['Gemiddelde verliesdag',avg(dn)],['Beste dag',up.length?money(Math.max(...up)):'–'],['Slechtste dag',dn.length?money(Math.min(...dn)):'–'],['Groen op rij, nu / record',run+' / '+best]];
+  $('stats').replaceChildren(...st.map(([a,b])=>{const w=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;w.append(t,v);return w}));
+  $('demo').hidden=!ready||(!demo&&Object.keys(days).length>0);
+  $('demoBtn').textContent=demo?'Sluit voorbeeld':'Bekijk een voorbeeld';$('demoTxt').hidden=!!demo;
+  $('save').disabled=$('imp').disabled=!ready||busy;$('del').disabled=!ready||busy||!days[sel];$('undo').disabled=busy;
+}
+function pick(k){
+  if(!ready)return;
+  demo=null;sel=k;const r=days[k];
+  $('form').hidden=false;$('dayName').textContent=new Date(k+'T12:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+  $('sign').value=r&&r.v<0?'-1':'1';$('amt').value=r?String(Math.abs(r.v)).replace('.',','):'';$('note').value=r&&r.n||'';
+  render();$('form').scrollIntoView({block:'nearest'});$('amt').focus({preventScroll:true});
+}
+async function write(ch,text){
+  if(busy)return false;busy=true;render();
+  const before={},done=[];let ok=true;
+  try{for(const [k,r] of ch){
+    const old=days[k]||null;
+    if(col){if(r)await col.doc(k).set(r);else await col.doc(k).delete()}
+    if(!(k in before))before[k]=old;
+    if(r)days[k]=r;else delete days[k];done.push(k);
+  }
+  if(!col&&!ls.set(LS,JSON.stringify(days)))throw 0;
+  }catch(e){ok=false}
+  busy=false;last=done.length?Object.entries(before):null;$('undo').hidden=!last;
+  $('msg').textContent=ok?text:'Opslaan is niet (helemaal) gelukt. Probeer het opnieuw.';
+  render();return ok;
+}
+$('form').onsubmit=async e=>{e.preventDefault();
+  let v=parse($('amt').value);if(!isFinite(v)){$('msg').textContent='Vul een geldig bedrag in, zoals 125,50.';$('amt').focus();return}
+  v=v<0?v:v*+$('sign').value;v=Math.round(v*100)/100||0;
+  if(await write([[sel,{v,n:$('note').value.trim()}]],'Opgeslagen.')){$('form').hidden=true;sel=null;render()}};
+$('del').onclick=async()=>{if(await write([[sel,null]],'Dag gewist.')){$('form').hidden=true;sel=null;render()}};
+$('undo').onclick=async()=>{if(!last)return;if(await write(last,'Ongedaan gemaakt.')){last=null;$('undo').hidden=true}};
+$('imp').onclick=async()=>{
+  const ch=[],bad=[];
+  for(const l of $('paste').value.split('\n').map(x=>x.trim()).filter(Boolean)){
+    let a=l.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[\s;,:]+(.+)$/),k=null,v=NaN;
+    if(a)k=realDate(+a[1],+a[2],+a[3]);
+    else if(a=l.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})[\s;,:]+(.+)$/))k=realDate(+a[3],+a[2],+a[1]);
+    if(a)v=parse(a[4]);
+    if(k&&isFinite(v))ch.push([k,{v:Math.round(v*100)/100,n:days[k]&&days[k].n||''}]);else bad.push(l);
+  }
+  if(!ch.length){$('msg').textContent='Geen geldige regels gevonden.';return}
+  demo=null;if(await write(ch,ch.length+' regels toegevoegd.'+(bad.length?' '+bad.length+' niet herkend; die staan nog in het veld.':'')))$('paste').value=bad.join('\n');
+};
+const move=s=>{const t=new Date(y,m+s,1);y=t.getFullYear();m=t.getMonth();sel=null;$('form').hidden=true;if(demo)demo=makeDemo();render()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('demoBtn').onclick=()=>{demo=demo?null:makeDemo();sel=null;$('form').hidden=true;render()};
+$('cur').value=ls.get('pnl-valuta')||'€';if(!$('cur').value)$('cur').value='€';
+$('cur').onchange=()=>{ls.set('pnl-valuta',$('cur').value);render()};
+let want=null;
+function live(){ready=true;
+  if(want){const w=want;want=null;if(w.sel){pick(w.sel);for(const i of ['sign','amt','note'])$(i).value=w[i]}}
+  render()}
+function local(){try{days=JSON.parse(ls.get(LS)||'{}')||{}}catch(e){days={}}$('where').textContent='Ze staan alleen in deze browser.';live()}
+$('exp').onclick=()=>{
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(days,null,1)],{type:'application/json'}));
+  a.href=u;a.download='pnl-backup-'+now()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+};
+$('resBtn').onclick=()=>$('res').click();
+$('res').onchange=async()=>{
+  const f=$('res').files[0];if(!f)return;let ch=[];
+  try{ch=Object.entries(JSON.parse(await f.text())).filter(([k,r])=>/^\d{4}-\d\d-\d\d$/.test(k)&&r&&typeof r.v==='number'&&isFinite(r.v)).map(([k,r])=>[k,{v:r.v,n:String(r.n||'')}])}catch(e){}
+  $('res').value='';
+  if(!ch.length){$('msg').textContent='Dit is geen geldige back-up.';return}
+  demo=null;await write(ch,ch.length+' dagen teruggezet.');
+};
+local();
+}</script></body></html>
